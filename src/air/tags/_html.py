@@ -34,16 +34,16 @@ _HTML_DOCUMENT_RE = re.compile(
     rf"|(?:<!--.*?-->{_HTML_WHITESPACE}*)*<html(?={_HTML_WHITESPACE}|/?>))",
     re.IGNORECASE | re.DOTALL,
 )
+_IGNORE_FIRST_NEWLINE_ELEMENTS = frozenset({"listing", "pre", "textarea"})
 _PRESERVE_WHITESPACE_ELEMENTS = frozenset({
+    *_IGNORE_FIRST_NEWLINE_ELEMENTS,
     "iframe",
     "noembed",
     "noframes",
     "noscript",
     "plaintext",
-    "pre",
     "script",
     "style",
-    "textarea",
     "xmp",
 })
 _RAW_TEXT_ELEMENTS = frozenset({"iframe", "noembed", "noframes", "plaintext", "script", "style", "xmp"})
@@ -216,6 +216,9 @@ def _serialize_node(
     opening = f"<{name}{attributes}>"
     if _is_html_void_element(node.tag, name=name):
         return opening
+    # HTML parsers discard one newline immediately after these start tags.
+    if node.tag in _IGNORE_FIRST_NEWLINE_ELEMENTS and node.text and node.text.startswith("\n"):
+        opening += "\n"
     rendered = [opening, _serialize_text(node.text, parent=name)]
     for child in node:
         rendered.extend((

@@ -29,6 +29,15 @@ def test_compact_html_preserves_document_doctype() -> None:
     assert compact_html(source, document=True).startswith("<!doctype html><html>")
 
 
+@pytest.mark.parametrize("tag", ["pre", "textarea", "listing"])
+def test_compact_html_preserves_leading_blank_line(tag: str) -> None:
+    source = f"<{tag}>\n\nfirst line</{tag}>"
+
+    result = compact_html(source, document=False)
+
+    assert parse_html(result, document=False)[0].text == "\nfirst line"
+
+
 def test_compact_html_preserves_nonbreaking_space() -> None:
     source = "<p>a&nbsp;b</p>"
 
